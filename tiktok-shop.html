@@ -396,6 +396,11 @@ footer .copy{grid-column:1/-1;border-top:1px solid var(--lnd);padding-top:22px;f
 .lb img{max-height:78vh;width:auto;margin:auto;border-radius:12px;background:#fff}
 .lb figcaption{color:#eee;text-align:center;font-size:15px}
 .lb button{position:absolute;top:16px;right:16px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:26px;cursor:pointer}
+.em{position:absolute;z-index:120;min-width:250px;padding:8px;border-radius:14px;background:var(--w);border:1px solid var(--ln);box-shadow:0 24px 48px -20px rgba(10,30,80,.45);display:none}
+.em.on{display:grid;gap:2px}
+.em p{font-size:13px;color:var(--m);padding:6px 10px 8px}
+.em a,.em button{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:9px;border:0;background:none;color:var(--k);font:500 15px/1.2 Inter,sans-serif;text-decoration:none;cursor:pointer}
+.em a:hover,.em button:hover{background:var(--g)}
 </style>
 <footer>
   <div class="wrap">
@@ -472,6 +477,40 @@ const build=()=>{const n=v('f-name'),m=v('f-msg');const t=`Hello GlobalEaz Selle
 document.getElementById('send-wa').href='https://wa.me/923139675798?text='+encodeURIComponent(t);
 document.getElementById('send-mail').href='mailto:connect@globaleazsellers.com?subject='+encodeURIComponent('TikTok Shop consultation: '+v('f-need'))+'&body='+encodeURIComponent(t)};
 const fm=document.getElementById('lead');fm.addEventListener('input',build);fm.addEventListener('change',build);fm.addEventListener('submit',e=>e.preventDefault());build();
+
+/* Email links: phones open their mail app reliably, but many laptops have no default mail app,
+   so a mailto: click silently does nothing. On laptops/desktops, offer Gmail, Outlook, mail app or copy. */
+const em=document.createElement('div');em.className='em';em.setAttribute('role','menu');em.innerHTML='<p>Send your email with:</p><a data-k="gm" target="_blank" rel="noopener" role="menuitem">Gmail</a><a data-k="ol" target="_blank" rel="noopener" role="menuitem">Outlook / Hotmail</a><a data-k="app" role="menuitem">Default email app</a><button type="button" data-k="cp" role="menuitem">Copy email address</button>';
+document.body.appendChild(em);
+const touch=matchMedia('(hover:none) and (pointer:coarse)').matches;
+let emSrc=null;
+const parse=h=>{const u=new URL(h);const q=u.searchParams;return{to:decodeURIComponent(u.pathname),su:q.get('subject')||'',body:q.get('body')||''}};
+const hideEm=()=>{em.classList.remove('on');emSrc=null};
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a[href^="mailto:"]');
+  if(a&&!em.contains(a)){
+    if(touch)return;
+    e.preventDefault();
+    if(emSrc===a){hideEm();return}
+    emSrc=a;const m=parse(a.href),E=encodeURIComponent;
+    em.querySelector('[data-k=gm]').href=`https://mail.google.com/mail/?view=cm&fs=1&to=${E(m.to)}&su=${E(m.su)}&body=${E(m.body)}`;
+    em.querySelector('[data-k=ol]').href=`https://outlook.live.com/mail/0/deeplink/compose?to=${E(m.to)}&subject=${E(m.su)}&body=${E(m.body)}`;
+    em.querySelector('[data-k=app]').href=a.href;
+    const cp=em.querySelector('[data-k=cp]');cp.textContent=m.body?'Copy address & message':'Copy email address';cp.dataset.txt=m.body?`To: ${m.to}\nSubject: ${m.su}\n\n${m.body}`:m.to;
+    em.classList.add('on');
+    const r=a.getBoundingClientRect(),w=em.offsetWidth,h=em.offsetHeight;
+    let top=r.bottom+scrollY+8;if(r.bottom+h+8>innerHeight&&r.top>h+8)top=r.top+scrollY-h-8;
+    em.style.top=top+'px';em.style.left=Math.max(8,Math.min(r.left+scrollX,scrollX+document.documentElement.clientWidth-w-8))+'px';
+    em.querySelector('a').focus();return;
+  }
+  const k=e.target.closest('.em [data-k]');
+  if(k){if(k.dataset.k==='cp'){e.preventDefault();const t=k.dataset.txt;const done=()=>{k.textContent='Copied ✓';setTimeout(hideEm,1200)};
+      if(navigator.clipboard&&isSecureContext)navigator.clipboard.writeText(t).then(done,()=>{prompt('Copy this:',t);hideEm()});else{prompt('Copy this:',t);hideEm()}}
+    else setTimeout(hideEm,50);return}
+  if(!em.contains(e.target))hideEm();
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&em.classList.contains('on')){const s=emSrc;hideEm();s&&s.focus()}});
+addEventListener('resize',hideEm);
 }
 </script>
 </body>
